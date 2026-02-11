@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Who's the Liar?</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #ffffff;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .input-with-icon {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-with-icon input {
+            flex: 1;
+        }
+
+        .edit-icon {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 10px rgba(240, 147, 251, 0.3);
+        }
+
+        .edit-icon:active {
+            transform: scale(0.95);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .player-inputs {
+            margin-top: 15px;
+        }
+
+        .player-input {
+            margin-bottom: 10px;
+        }
+
+        .player-input input {
+            width: 100%;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 3px 10px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            box-shadow: 0 5px 15px rgba(67, 233, 123, 0.4);
+        }
+
+        /* Flip Card Animation */
+        .flip-container {
+            perspective: 1000px;
+            min-height: 300px;
+            margin-bottom: 20px;
+        }
+
+        .flip-card {
+            position: relative;
+            width: 100%;
+            min-height: 300px;
+            transition: transform 0.4s ease;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .flip-card.showing {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card.transitioning {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease;
+        }
+
+        .flip-card-front,
+        .flip-card-back {
+            position: absolute;
+            width: 100%;
+            min-height: 300px;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 20px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+
+        .flip-card-front {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            transform: rotateY(0deg);
+        }
+
+        .flip-card-back {
+            background: white;
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front.pressing {
+            transform: scale(0.98);
+        }
+
+        .player-name {
+            font-size: 32px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .tap-instruction {
+            font-size: 16px;
+            opacity: 0.9;
+            text-align: center;
+        }
+
+        .question-text {
+            font-size: 18px;
+            line-height: 1.6;
+            color: #333;
+            text-align: center;
+        }
+
+        .role-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .role-badge.liar {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .role-badge.normal {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .next-player {
+            text-align: center;
+            color: #fff;
+            margin-top: 20px;
+            font-size: 16px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .results-list {
+            margin-top: 20px;
+        }
+
+        .result-item {
+            background: #f5f5f5;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .result-item.liar {
+            border-left: 4px solid #f5576c;
+            background: linear-gradient(90deg, #fff0f3 0%, #f5f5f5 100%);
+        }
+
+        .result-name {
+            font-weight: bold;
+            color: #f5576c;
+            margin-bottom: 5px;
+        }
+
+        .result-question {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .questions-section {
+            margin-top: 20px;
+        }
+
+        .question-pair {
+            background: #f9f9f9;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .question-type {
+            font-size: 12px;
+            font-weight: bold;
+            color: #43e97b;
+            margin-bottom: 5px;
+        }
+
+        .question-type.liar-q {
+            color: #f5576c;
+        }
+
+        .error-message {
+            color: #f44336;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .back-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(0.98);
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .player-name {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Setup Screen -->
+        <div id="setupScreen" class="screen active">
+            <h1>🎭 Who's the Liar?</h1>
+            
+            <div class="card">
+                <h2>Setări Joc</h2>
+                
+                <div class="input-group">
+                    <label for="numPlayers">Număr Total Jucători:</label>
+                    <div class="input-with-icon">
+                        <input type="number" id="numPlayers" min="3" max="20" value="5">
+                        <div class="edit-icon" onclick="showEditNames()">✏️</div>
+                    </div>
+                    <div id="playersError" class="error-message">Minim 3 jucători!</div>
+                </div>
+
+                <div class="input-group">
+                    <label for="numLiars">Număr Mincinoși:</label>
+                    <input type="number" id="numLiars" min="1" max="4" value="1">
+                    <div id="liarsError" class="error-message">Între 1 și (Total-1) mincinoși!</div>
+                </div>
+
+                <button class="btn" onclick="startGame()">🎮 Începe Jocul</button>
+            </div>
+        </div>
+
+        <!-- Edit Names Screen -->
+        <div id="editNamesScreen" class="screen">
+            <button class="back-btn" onclick="backFromEditNames()">← Înapoi</button>
+            <h1>✏️ Editează Numele</h1>
+            
+            <div class="card">
+                <h2>Jucători</h2>
+                <div id="playerInputsContainer" class="player-inputs">
+                    <!-- Player name inputs will be generated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="screen">
+            <h1>🎭 Rândul Jucătorului</h1>
+            
+            <div class="flip-container">
+                <div id="flipCard" class="flip-card">
+                    <div class="flip-card-front">
+                        <div class="player-name" id="currentPlayerName"></div>
+                        <div class="tap-instruction">👆 Ține apăsat pentru a vedea întrebarea</div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="role-badge" id="roleBadge"></div>
+                        <div class="question-text" id="questionText"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="nextPlayerInfo" class="next-player" style="display: none;">
+                Următorul: <strong id="nextPlayerName"></strong>
+            </div>
+
+            <button id="nextBtn" class="btn" style="display: none;" onclick="nextPlayer()">
+                ➡️ Următorul Jucător
+            </button>
+            
+            <button id="startDiscussionBtn" class="btn btn-success" style="display: none;" onclick="startDiscussion()">
+                🎮 Start Joc - Începeți Discuția!
+            </button>
+        </div>
+
+        <!-- Discussion Screen -->
+        <div id="discussionScreen" class="screen">
+            <h1>🎭 Discuție în Curs</h1>
+            
+            <div class="flip-container">
+                <div class="flip-card">
+                    <div class="flip-card-front">
+                        <div class="player-name">???</div>
+                        <div class="tap-instruction">Cine este mincinos?</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; color: white; font-size: 18px; margin-bottom: 20px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">
+                <p style="margin-bottom: 10px;">Discutați și încercați să ghiciți</p>
+                <p>cine sunt mincinoșii! 🕵️</p>
+            </div>
+
+            <button class="btn btn-secondary" onclick="revealLiars()">
+                🎭 Dezvăluie Mincinoșii!
+            </button>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="resultsScreen" class="screen">
+            <h1>🎉 Rezultate</h1>
+            
+            <div class="card">
+                <h2>Cine a fost Mincinos?</h2>
+                <div id="resultsList" class="results-list"></div>
+            </div>
+
+            <div class="card questions-section">
+                <h2>Întrebările Rundei</h2>
+                <div id="questionsDisplay"></div>
+            </div>
+
+            <button class="btn" onclick="newRound()">🔄 Rundă Nouă</button>
+            <button class="btn btn-secondary" onclick="backToSetup()">⚙️ Înapoi la Setări</button>
+        </div>
+    </div>
+
+    <script>
+        // Question database from PDF
+        const questions = [
+            { normala: "Cine din acest grup ar supraviețui cel mai mult pe o insulă pustie?", mincinos: "Cine din acest grup este cel mai încăpățânat și nu acceptă niciodată ajutor?" },
+            { normala: "Cu cine de aici ai pleca într-o vacanță de lux în jurul lumii?", mincinos: "Cine de aici cheltuie cei mai mulți bani pe lucruri inutile?" },
+            { normala: "Cine este persoana care te face mereu să râzi când ești trist?", mincinos: "Cine este persoana care face mereu glume proaste în momente nepotrivite?" },
+            { normala: "Cine din grup este cel mai organizat și punctual?", mincinos: "Cine din grup are cele mai multe tabieturi ciudate sau obsesii mărunte?" },
+            { normala: "Cine ar avea cele mai mari șanse să devină faimos sau o vedetă?", mincinos: "Cine are cea mai mare nevoie de atenție din partea celorlalți?" },
+            { normala: "Cine este cel mai mare party animal (sufletul petrecerii)?", mincinos: "Cine își pierde cel mai repede controlul după un pahar de alcool?" },
+            { normala: "Cine este persoana din grup care ar putea deveni un CEO de succes?", mincinos: "Cine este persoana cea mai autoritară sau care vrea mereu să dețină controlul?" },
+            { normala: "Cine este cel mai mare pasionat de tehnologie și gadgeturi de aici?", mincinos: "Cine stă cel mai mult pe telefon și ignoră lumea din jur?" },
+            { normala: "Cine ar fi prima persoană pe care ai suna-o dacă ai avea o urgență la 3 dimineața?", mincinos: "Cine este persoana care nu doarme niciodată și stă trează până la răsărit?" },
+            { normala: "Cine are cel mai sănătos stil de viață (mâncare, sport)?", mincinos: "Cine este cel mai pretențios sau fițos când vine vorba de mâncare?" },
+            { normala: "Cine din acest grup are cele mai mari șanse să câștige la loto?", mincinos: "Cine este persoana care aruncă cei mai mulți bani pe prostii?" },
+            { normala: "Cine are cel mai bun gust la muzică dintre noi?", mincinos: "Cine ascultă cele mai ciudate sau obscure melodii?" },
+            { normala: "Cine ar fi cel mai bun detectiv sau spion?", mincinos: "Cine este cea mai curioasă persoană, care află mereu toate bârfele?" },
+            { normala: "Cine ar câștiga un concurs de cultură generală?", mincinos: "Cine încearcă mereu să pară mai deștept decât este de fapt?" },
+            { normala: "Cine este persoana care arată cel mai bine atunci când se aranjează pentru un eveniment?", mincinos: "Cine este cea mai narcisistă persoană din grup?" },
+            { normala: "Cine ar fi capabil să convingă pe oricine de orice?", mincinos: "Cine este cel mai mare manipulator din grup?" },
+            { normala: "Cine din grup este cel mai mare lider, cel care ia mereu deciziile?", mincinos: "Cine este cea mai insistentă și băgăcioasă persoană din grup?" },
+            { normala: "Cine este persoana care economisește cei mai mulți bani pentru viitor?", mincinos: "Cine este cel mai zgârcit și nu dă niciodată de băut la nimeni?" },
+            { normala: "Cine este cel mai amuzant și spune cele mai bune glume?", mincinos: "Cine se comportă cel mai mult ca un copil și nu e niciodată serios?" },
+            { normala: "Cine este cea mai sinceră și directă persoană de aici?", mincinos: "Cine este persoana care spune mereu lucruri nepoliticoase fără să se gândească?" },
+            { normala: "Cine are cel mai relaxat și chill stil de viață?", mincinos: "Cine este cel mai leneș și nu are niciun chef de muncă niciodată?" },
+            { normala: "Cine este persoana cu cea mai mare încredere în sine?", mincinos: "Cine este cea mai arogantă și plină de sine persoană de aici?" },
+            { normala: "Cine din grup este cel mai mare visător și are planuri mari?", mincinos: "Cine din grup este cel mai aerian și nu e niciodată atent la prezent?" },
+            { normala: "Cine este persoana care analizează cel mai bine situațiile înainte de a decide?", mincinos: "Cine este persoana care stă cel mai mult pe gânduri și nu se poate hotărî?" },
+            { normala: "Cine este persoana cea mai competitivă, care vrea mereu să câștige?", mincinos: "Cine este persoana care se supără cel mai repede dacă pierde la ceva?" },
+            { normala: "Cine din grup este cel mai protector, ca o mamă a grupului?", mincinos: "Cine este persoana care ne cicălește cel mai mult și ne dă sfaturi neîntrebate?" },
+            { normala: "Cine este persoana care are cele mai multe povești incredibile de povestit?", mincinos: "Cine este persoana care tinde să exagereze sau să înflorească tot ce spune?" },
+            { normala: "Cine este persoana care nu refuză niciodată o provocare?", mincinos: "Cine este persoana care acționează mereu impulsiv, fără să se gândească la consecințe?" },
+            { normala: "Cine din grup ar fi capabil să supraviețuiască o lună fără internet sau telefon?", mincinos: "Cine este persoana cea mai demodată sau care nu înțelege nimic din tehnologia actuală?" },
+            { normala: "Cine are cele mai mari șanse să se mute în altă țară pentru o aventură?", mincinos: "Cine este persoana care fuge mereu de responsabilități și de problemele actuale?" },
+            { normala: "Cine este persoana care are mereu cele mai bune idei de afaceri?", mincinos: "Cine este persoana cea mai obsedată de muncă și de succesul profesional?" },
+            { normala: "Cine este cel mai mare pasionat de filme și seriale de aici?", mincinos: "Cine este persoana care își pierde timpul cu cele mai plictisitoare activități?" },
+            { normala: "Cine este persoana care arată cel mai bine atunci când abia s-a trezit din somn?", mincinos: "Cine este persoana care pare mereu obosită sau lipsită de energie?" },
+            { normala: "Cine ar câștiga o bătaie cu perne sau un joc inocent de copii?", mincinos: "Cine este persoana care devine agresivă sau prea serioasă chiar și la o joacă?" },
+            { normala: "Cine este persoana care are cele mai mari șanse să scrie o carte despre viața lui?", mincinos: "Cine este persoana care vorbește cel mai mult despre sine și despre problemele sale?" },
+            { normala: "Cine din grup este cel mai mare iubitor de animale?", mincinos: "Cine este persoana care preferă compania animalelor pentru că nu se înțelege cu oamenii?" },
+            { normala: "Cine este persoana care face cele mai frumoase cadouri de ziua cuiva?", mincinos: "Cine este persoana care încearcă mereu să cumpere afecțiunea celorlalți cu lucruri materiale?" },
+            { normala: "Cine ar fi cel mai bun psiholog pentru prietenii săi?", mincinos: "Cine este persoana care analizează excesiv tot ce fac ceilalți?" },
+            { normala: "Cine din grup are cele mai mari șanse să ajungă la știri pentru o faptă eroică?", mincinos: "Cine este persoana care caută mereu atenția presei sau a oamenilor de pe internet?" },
+            { normala: "Cine este cel mai bun la păstrat secrete dintre noi?", mincinos: "Cine este persoana care nu spune niciodată nimic interesant despre ea însăși?" },
+            { normala: "Cine ar fi capabil să trăiască într-o rulotă și să călătorească prin lume?", mincinos: "Cine este persoana care are cel mai mare haos în viața personală și în casă?" },
+            { normala: "Cine este persoana care gătește cel mai bine sau are cele mai bune gusturi culinare?", mincinos: "Cine este persoana care face mereu mofturi la masă și nimic nu-i convine?" },
+            { normala: "Cine din grup ar câștiga o dezbatere politică sau un argument logic?", mincinos: "Cine este persoana care vrea să aibă mereu ultimul cuvânt într-o ceartă?" },
+            { normala: "Cine este persoana care are cel mai mare succes la capitolul dragoste/întâlniri?", mincinos: "Cine este cel mai mare flirt (persoană care flirtează cu toată lumea) din grup?" },
+            { normala: "Cine are cel mai curat și ordonat dormitor dintre noi?", mincinos: "Cine este persoana care are cele mai multe tabieturi de bătrân sau e obsedată de curățenie?" },
+            { normala: "Cine din grup ar fi cel mai bun actor într-un film de comedie?", mincinos: "Cine este persoana care se face mereu de râs în public fără să vrea?" },
+            { normala: "Cine este persoana care are cea mai mare răbdare cu copiii sau cu bătrânii?", mincinos: "Cine este persoana care se comportă cel mai naiv, de parcă nu știe pe ce lume trăiește?" },
+            { normala: "Cine are cel mai mare potențial să devină un influencer de succes pe TikTok/Instagram?", mincinos: "Cine postează cele mai ciudate sau penibile lucruri pe rețelele de socializare?" },
+            { normala: "Cine este persoana care își cere scuze prima după o ceartă, chiar dacă nu are vină?", mincinos: "Cine este persoana cea mai nesigură pe ea și care se lasă ușor călcată în picioare?" },
+            { normala: "Cine ar fi prima persoană care ar sări să te ajute dacă te-ai bate cu cineva pe stradă?", mincinos: "Cine este persoana cea mai impulsivă și care sare la bătaie din orice?" },
+            { normala: "Cine din grup este cel mai mare pasionat de mașini sau condus?", mincinos: "Cine este persoana care merge cel mai agresiv sau neatent cu mașina?" },
+            { normala: "Cine este persoana care ar cheltui ultimii bani pe o experiență memorabilă?", mincinos: "Cine este persoana cea mai iresponsabilă când vine vorba de bugetul lunar?" },
+            { normala: "Cine din grup are cele mai mari șanse să apară pe coperta unei reviste de modă?", mincinos: "Cine este persoana care petrece cel mai mult timp pregătindu-se pentru o simplă ieșire?" },
+            { normala: "Cine este persoana care se descurcă cel mai bine în situații de criză sau stres?", mincinos: "Cine este persoana care pare că nu are nicio emoție sau e rece ca un robot?" },
+            { normala: "Cine din grup ar fi cel mai bun profesor sau mentor?", mincinos: "Cine este persoana care adoră să dea lecții de morală tuturor?" },
+            { normala: "Cine este persoana care găsește cele mai ieftine și bune oferte de vacanță?", mincinos: "Cine este cel mai mare chilipirgiu care se târguiește pentru orice leu?" },
+            { normala: "Cine ar fi capabil să câștige un reality show de tipul Supraviețuitorul?", mincinos: "Cine este persoana cea mai competitivă care ar călca pe cadavre ca să câștige?" },
+            { normala: "Cine este persoana care știe cele mai multe curiozități ciudate despre lume?", mincinos: "Cine este persoana care vorbește mult și nu spune nimic util?" },
+            { normala: "Cine din grup este cel mai mare fan al filmelor de groază?", mincinos: "Cine este persoana care are cele mai multe frici sau fobii ciudate?" },
+            { normala: "Cine ar fi capabil să stea o zi întreagă într-un muzeu fără să se plictisească?", mincinos: "Cine este persoana cea mai lentă din grup, care ne face mereu să așteptăm?" },
+            { normala: "Cine este persoana care are cel mai mare potențial să devină un artist faimos?", mincinos: "Cine este persoana care trăiește într-o lume imaginară și e ruptă de realitate?" },
+            { normala: "Cine din grup este cel mai punctual la orice întâlnire?", mincinos: "Cine este persoana care îi stresează pe toți cu programul și ordinea?" },
+            { normala: "Cine are cele mai mari șanse să descopere un leac pentru o boală gravă?", mincinos: "Cine este cel mai mare ipohondru care crede că are toate bolile?" },
+            { normala: "Cine este persoana care ar putea să nu doarmă 48 de ore ca să termine un proiect?", mincinos: "Cine este persoana cea mai obsedată de muncă, care nu știe să se relaxeze?" },
+            { normala: "Cine din grup ar fi cel mai bun la făcut stand-up comedy?", mincinos: "Cine este persoana care nu știe când să se oprească din făcut glume proaste?" },
+            { normala: "Cine este persoana care ar putea să facă înconjurul lumii doar cu un rucsac în spate?", mincinos: "Cine este persoana cea mai dezordonată care își pierde mereu lucrurile?" },
+            { normala: "Cine are cel mai mare succes la capitolul noroc pur în viață?", mincinos: "Cine este persoana care nu depune niciun efort și așteaptă să îi pice totul din cer?" },
+            { normala: "Cine este persoana care oferă cele mai sincere complimente?", mincinos: "Cine este persoana care încearcă mereu să intre pe sub pielea celorlalți?" },
+            { normala: "Cine din grup ar câștiga o competiție de mâncat viteză?", mincinos: "Cine este persoana care mănâncă cel mai mult la petreceri, de parcă nu a mai văzut mâncare?" },
+            { normala: "Cine este cel mai mare gamer sau pasionat de jocuri video de aici?", mincinos: "Cine este persoana care preferă să stea în casă la calculator decât să iasă cu prietenii?" },
+            { normala: "Cine este persoana care își amintește zilele de naștere ale tuturor fără ajutor?", mincinos: "Cine este persoana care știe toate bârfele vechi despre toată lumea?" },
+            { normala: "Cine din grup ar fi cel mai bun designer de interior?", mincinos: "Cine este persoana cea mai pretențioasă la detalii inutile?" },
+            { normala: "Cine din grup ar putea deveni un antrenor de fitness de succes?", mincinos: "Cine este persoana cea mai obsedată de aspectul fizic și de mușchi?" },
+            { normala: "Cine este persoana care știe să asculte cel mai bine fără să te întrerupă?", mincinos: "Cine este persoana cea mai tăcută, de la care trebuie să tragi cu cleștele ca să vorbească?" },
+            { normala: "Cine ar câștiga o cursă de alergare dacă am ieși acum afară?", mincinos: "Cine este persoana care se grăbește mereu și n-are răbdare să meargă la pas?" },
+            { normala: "Cine este persoana care are cele mai mari șanse să apară într-o reclamă la TV?", mincinos: "Cine este persoana cea mai falsă sau care joacă teatru în viața de zi cu zi?" },
+            { normala: "Cine este cel mai bun la gestionarea banilor într-o afacere?", mincinos: "Cine este persoana care se uită la fiecare leu când trebuie să plătească nota la restaurant?" },
+            { normala: "Cine din grup ar supraviețui cel mai bine într-o apocalipsă zombie?", mincinos: "Cine este persoana cea mai paranoică sau care se sperie din orice zgomot?" },
+            { normala: "Cine este persoana care știe cele mai multe limbi străine sau vrea să învețe mereu?", mincinos: "Cine este persoana care folosește cele mai multe cuvinte pompoase ca să pară sofisticată?" },
+            { normala: "Cine ar fi cel mai bun ghid turistic pentru un oraș străin?", mincinos: "Cine este persoana care ne zăpăcește pe toți cu indicații și hărți când ieșim undeva?" },
+            { normala: "Cine este persoana care are cel mai mare respect pentru reguli și lege?", mincinos: "Cine este persoana cea mai pătrățoasă și lipsită de spontaneitate?" },
+            { normala: "Cine din grup ar putea să scrie o poezie sau un cântec de succes?", mincinos: "Cine este persoana cea mai dramatică, care face o tragedie din orice fleac?" },
+            { normala: "Cine este persoana care arată cel mai bine într-o ținută sport/casual?", mincinos: "Cine este persoana care umblă mereu neglijent sau în haine de casă?" },
+            { normala: "Cine ar câștiga un concurs de Cine stă cel mai mult fără să spună nimic?", mincinos: "Cine este persoana care ne ignoră cel mai des când îi vorbim?" },
+            { normala: "Cine este persoana care ar putea să lucreze ca voluntar într-o țară săracă?", mincinos: "Cine este persoana care se plânge cel mai mult de condițiile de confort (căldură, pat, mâncare)?" },
+            { normala: "Cine din grup are cel mai frumos scris de mână sau e cel mai atent la detalii grafice?", mincinos: "Cine este persoana cea mai tipicară, care observă imediat dacă un obiect e mutat cu 2 cm?" },
+            { normala: "Cine ar fi capabil să stea o noapte întreagă la coadă pentru un bilet la concert?", mincinos: "Cine este persoana cea mai fanatică sau obsedată de o anumită vedetă/hobby?" },
+            { normala: "Cine este persoana care dă cele mai bune idei de farse sau glume de grup?", mincinos: "Cine este persoana în care nu poți să ai încredere deplină pentru că e prea șireată?" },
+            { normala: "Cine ar putea să devină un bucătar-șef într-un restaurant de lux?", mincinos: "Cine este persoana cea mai critică atunci când mâncarea nu este perfectă?" },
+            { normala: "Cine din grup ar câștiga o bătaie cu bulgări de zăpadă sau o partidă de paintball?", mincinos: "Cine este persoana cea mai răzbunătoare, care nu uită niciodată dacă i-ai făcut ceva?" },
+            { normala: "Cine este persoana care are cele mai mari șanse să dețină o insulă privată în viitor?", mincinos: "Cine este persoana cea mai arogantă când vine vorba de posesiunile sale?" },
+            { normala: "Cine ar fi cel mai bun pilot de avion sau de curse?", mincinos: "Cine este persoana care vrea mereu să fie în față și să ajungă prima oriunde?" },
+            { normala: "Cine este persoana care are mereu bateria la telefon 100%?", mincinos: "Cine este persoana cea mai anxioasă dacă nu are acces la tehnologie?" },
+            { normala: "Cine din grup ar fi capabil să facă un maraton de 42 km?", mincinos: "Cine este persoana care nu poate sta locului nicio secundă și are prea multă energie?" },
+            { normala: "Cine este persoana care ne-ar salva pe toți dintr-o situație socială stânjenitoare?", mincinos: "Cine este persoana care vorbește cel mai mult gura păpădiu și nu se oprește?" },
+            { normala: "Cine din grup ar putea să trăiască un an întreg într-o mănăstire, în liniște totală?", mincinos: "Cine este persoana care se supără și nu mai vorbește cu nimeni când nu-i convine ceva?" },
+            { normala: "Cine este persoana care are cele mai mari șanse să inventeze o aplicație revoluționară?", mincinos: "Cine este persoana care nu se dezlipește niciodată de ecranul telefonului?" },
+            { normala: "Cine ar câștiga o competiție de Poker Face (cine își ascunde cel mai bine emoțiile)?", mincinos: "Cine este persoana cea mai misterioasă sau care nu ne spune niciodată ce gândește cu adevărat?" },
+            { normala: "Cine din grup este cel mai mare pasionat de istorie sau de documentare?", mincinos: "Cine este persoana care trăiește mereu în trecut și ne povestește aceleași lucruri de o sută de ori?" },
+            { normala: "Cine este persoana care ar face cel mai mare efort pentru a recicla și a proteja natura?", mincinos: "Cine este persoana cea mai pretențioasă care refuză să atingă orice i se pare murdar?" },
+            { normala: "Cine ar fi cel mai bun să gestioneze bugetul unei nunți uriașe?", mincinos: "Cine este persoana care numără și ultimul leu când trebuie să dăm banii pentru un cadou comun?" },
+            { normala: "Cine din grup este cel mai bun la jocurile de societate (board games) de strategie?", mincinos: "Cine este persoana care trișează sau ajustează regulile ca să iasă ca ea?" },
+            { normala: "Cine ar avea curajul să sară cu parașuta chiar acum?", mincinos: "Cine este persoana care ia decizii periculoase fără să se gândească la ceilalți?" },
+            { normala: "Cine este persoana care știe să repare orice prin casă (un fel de handyman)?", mincinos: "Cine este persoana care nu are stare și strică mereu câte ceva pentru că umblă unde nu trebuie?" },
+            { normala: "Cine din grup ar putea să devină un detectiv privat de succes?", mincinos: "Cine este persoana care ne urmărește toate postările și știe tot ce facem pe social media?" },
+            { normala: "Cine este persoana care are cel mai mare potențial să devină un orator motivațional?", mincinos: "Cine este persoana care vorbește atât de mult încât ne adoarme pe toți?" },
+            { normala: "Cine ar fi cel mai bun să negocieze o reducere uriașă la un magazin?", mincinos: "Cine este persoana care nu se lasă până nu obține ce vrea, chiar dacă îi enervează pe toți?" },
+            { normala: "Cine din grup are cele mai mari șanse să câștige un premiu Oscar?", mincinos: "Cine este persoana care dramatizează exagerat orice mică problemă de sănătate?" },
+            { normala: "Cine ar fi capabil să plece singur într-o drumeție pe munte timp de o săptămână?", mincinos: "Cine este persoana care se izolează de grup și stă mereu singură la petreceri?" },
+            { normala: "Cine este persoana care dă cele mai bune recomandări de cărți sau podcasturi?", mincinos: "Cine este persoana care ne ține teorii lungi despre lucruri care nu ne interesează?" },
+            { normala: "Cine din grup ar fi cel mai bun la dresat câini de pază?", mincinos: "Cine este persoana care ne dă ordine tuturor de parcă am fi subalternii ei?" },
+            { normala: "Cine are cel mai mare noroc la găsit bani pe jos sau la tombole?", mincinos: "Cine este persoana care profită mereu de generozitatea altora?" },
+            { normala: "Cine ar fi capabil să rezolve un cub rubik în mai puțin de un minut?", mincinos: "Cine este persoana care se pierde în detalii și îi ia o oră să explice ceva simplu?" },
+            { normala: "Cine din grup arată cel mai bine într-o poză făcută prin surprindere?", mincinos: "Cine este persoana cea mai obsedată să-și verifice freza sau machiajul în orice oglindă?" },
+            { normala: "Cine ar câștiga titlul de Cel mai bun vecin din lume?", mincinos: "Cine este persoana cea mai curioasă care vrea să știe tot ce se întâmplă în casele altora?" },
+            { normala: "Cine este persoana care are cele mai mari șanse să rămână prieten cu toți foștii/fostele?", mincinos: "Cine este persoana care nu poate să stea singură nici măcar o săptămână?" },
+            { normala: "Cine ar fi capabil să mănânce cea mai picantă mâncare din lume fără să clipească?", mincinos: "Cine este persoana care vrea mereu să demonstreze că e mai dură decât restul?" },
+            { normala: "Cine din grup ar putea să devină un designer vestimentar de avangardă?", mincinos: "Cine este persoana care poartă cele mai ciudate combinații de haine doar ca să fie diferită?" },
+            { normala: "Cine din grup ar fi capabil să nu consume zahăr timp de un an întreg?", mincinos: "Cine este persoana care mănâncă cele mai multe dulciuri și se ascunde cu ambalajele?" },
+            { normala: "Cine este persoana care are cele mai mari șanse să devină un maestru yoga sau de meditație?", mincinos: "Cine este persoana care adoarme imediat, indiferent unde se află sau cu cine vorbește?" },
+            { normala: "Cine ar fi cel mai bun prezentator de știri sau de evenimente live?", mincinos: "Cine este persoana care vorbește cel mai tare și nu îi lasă pe ceilalți să scoată un cuvânt?" },
+            { normala: "Cine din grup are cele mai mari șanse să câștige un concurs de dans?", mincinos: "Cine este persoana care se agită cel mai mult pe ringul de dans după ce bea ceva?" },
+            { normala: "Cine este persoana care ar putea să trăiască fără nicio oglindă în casă?", mincinos: "Cine este persoana care își face cele mai multe selfie-uri într-o singură zi?" },
+            { normala: "Cine ar fi cel mai capabil să construiască o casă cu propriile mâini?", mincinos: "Cine este persoana care se murdărește cel mai repede pe haine, orice ar face?" },
+            { normala: "Cine din grup este cel mai mare pasionat de astrologie sau de semne ale universului?", mincinos: "Cine este persoana care dă vina pe orice altceva (horoscop, ghinion) pentru greșelile proprii?" },
+            { normala: "Cine ar putea să lucreze ca salvamar pe o plajă aglomerată?", mincinos: "Cine este persoana care se uită mereu după fete/băieți pe plajă și uită de prieteni?" },
+            { normala: "Cine este persoana care știe să facă cele mai bune poze de grup sau de peisaj?", mincinos: "Cine este persoana care ne pune să stăm la poză câte 10 minute până îi place cum îi stă părul?" },
+            { normala: "Cine ar fi cel mai bun la organizat o petrecere surpriză fără să dea nimic de gol?", mincinos: "Cine este persoana cea mai vicleană care știe să mintă fără să roșească?" },
+            { normala: "Cine din grup ar putea să devină un critic de modă celebru?", mincinos: "Cine este persoana care ne judecă cel mai aspru alegerile vestimentare?" },
+            { normala: "Cine este persoana care ar putea să citească o carte de 500 de pagini într-o singură noapte?", mincinos: "Cine este persoana care stă trează până dimineața uitându-se la clipuri inutile pe YouTube?" },
+            { normala: "Cine ar câștiga o competiție de Cine poate să meargă cel mai mult pe jos?", mincinos: "Cine este persoana care ar lua taxiul și pentru o distanță de două străzi?" },
+            { normala: "Cine din grup are cele mai mari șanse să ajungă un mare om de știință?", mincinos: "Cine este persoana care ne explică mereu lucruri evidente de parcă am fi neștiutori?" },
+            { normala: "Cine ar putea să devină un expert în degustarea de vinuri scumpe?", mincinos: "Cine este persoana care se plânge mereu că băutura sau mâncarea nu e destul de bună?" },
+            { normala: "Cine este persoana care arată cel mai bine într-un costum elegant sau o rochie de seară?", mincinos: "Cine este persoana care se crede cea mai importantă când intră într-o încăpere?" },
+            { normala: "Cine din grup ar fi capabil să adopte 10 pisici sau câini de pe stradă?", mincinos: "Cine este persoana care preferă animalele pentru că spune că oamenii o dezamăgesc?" },
+            { normala: "Cine ar putea să facă un stand-up comedy despre propriile eșecuri amoroase?", mincinos: "Cine este persoana care ne povestește toate detaliile intime despre întâlnirile ei?" },
+            { normala: "Cine este persoana care are mereu geanta sau rucsacul plin cu lucruri utile pentru alții?", mincinos: "Cine este persoana care adună toate mărunțișurile și nu aruncă nimic niciodată?" },
+            { normala: "Cine ar putea să supraviețuiască o săptămână în pădure doar cu un cuțit?", mincinos: "Cine este persoana care devine cea mai agresivă atunci când îi este foame?" },
+            { normala: "Cine din grup are cele mai mari șanse să devină un campion la e-sports?", mincinos: "Cine este persoana care se enervează cel mai tare și țipă când pierde la un joc?" },
+            { normala: "Cine ar putea să fie un arbitru corect într-un meci de fotbal tensionat?", mincinos: "Cine este persoana care se bagă mereu în certurile altora ca să facă dreptate?" },
+            { normala: "Cine este persoana care își face cel mai bine planurile de viitor pe 10 ani?", mincinos: "Cine este persoana care ne stresează mereu cu întrebări despre ce facem mâine/săptămâna viitoare?" },
+            { normala: "Cine ar câștiga titlul de Cel mai bun coleg de cameră într-o tabără?", mincinos: "Cine este persoana care sforăie cel mai tare sau face cea mai mare mizerie?" },
+            { normala: "Cine din grup ar putea să devină un regizor de filme horror?", mincinos: "Cine este persoana care are cele mai bolnave sau ciudate glume din grup?" },
+            { normala: "Cine ar putea să lucreze ca investigator la protecția consumatorului?", mincinos: "Cine este persoana care returnează cele mai multe produse la magazin pentru că e nemulțumită?" },
+            { normala: "Cine este persoana care ar putea să învețe să cânte la un instrument nou într-o lună?", mincinos: "Cine este persoana care face cel mai mare zgomot și ne deranjează liniștea?" },
+            { normala: "Cine din grup ar putea să devină un călugăr budist datorită calmului său?", mincinos: "Cine este persoana care pare mereu absentă și nu ascultă ce i se spune?" },
+            { normala: "Cine ar fi cel mai bun să gestioneze conturile de social media ale unei vedete?", mincinos: "Cine este persoana care stă mereu să verifice cine i-a dat like și cine nu?" },
+            { normala: "Cine este persoana care ar putea să câștige un maraton de vizionat filme într-un cinema?", mincinos: "Cine este persoana care adoarme mereu la mijlocul filmului, indiferent cât de bun e?" },
+            { normala: "Cine ar fi capabil să nu mănânce carne timp de un an pentru o cauză nobilă?", mincinos: "Cine este persoana cea mai mofturoasă care refuză să guste orice fel de mâncare nouă?" },
+            { normala: "Cine din grup ar putea să devină un CEO la o companie de mașini electrice?", mincinos: "Cine este persoana care conduce cel mai haotic sau parchează cel mai prost?" },
+            { normala: "Cine este persoana care ar putea să organizeze cel mai eficient un buget de nuntă?", mincinos: "Cine este persoana care vânează mereu reducerile și ofertele cele mai ieftine?" },
+            { normala: "Cine ar fi cel mai bun la găsit soluții ingenioase pentru a economisi spațiu în casă?", mincinos: "Cine este persoana care strânge toate vechiturile și nu aruncă nimic la gunoi?" },
+            { normala: "Cine din grup ar putea să devină un agent imobiliar de succes?", mincinos: "Cine este persoana care se laudă cel mai mult cu lucrurile pe care le deține?" },
+            { normala: "Cine ar fi capabil să învețe să picteze ca un profesionist într-un singur an?", mincinos: "Cine este persoana care are mereu mâinile murdare sau e dezordonată când lucrează?" },
+            { normala: "Cine este persoana care ar putea să lucreze ca recepționer la un hotel de 5 stele?", mincinos: "Cine este persoana care bârfește cel mai mult despre viețile private ale altora?" },
+            { normala: "Cine ar fi cel mai bun la oferit primul ajutor într-o situație critică?", mincinos: "Cine este persoana care se panichează cel mai repede când vede un strop de sânge?" },
+            { normala: "Cine din grup ar putea să devină un pilot de teste pentru avioane noi?", mincinos: "Cine este persoana care iubește cel mai mult viteza și riscurile inutile?" },
+            { normala: "Cine este persoana care știe să aleagă cele mai bune haine pentru prietenii săi?", mincinos: "Cine este persoana care ne critică mereu stilul vestimentar fără să-i cerem părerea?" },
+            { normala: "Cine ar fi capabil să stea un an întreg fără să cumpere haine noi?", mincinos: "Cine este persoana care se îmbracă mereu cu aceleași haine până se uzează de tot?" },
+            { normala: "Cine din grup ar putea să devină un filozof contemporan celebru?", mincinos: "Cine este persoana care ne zăpăcește cu teorii complicate despre nimic?" },
+            { normala: "Cine ar fi cel mai bun la dresat o pisică să facă trucuri?", mincinos: "Cine este persoana cea mai încăpățânată din grup care nu face niciodată ce i se cere?" },
+            { normala: "Cine este persoana care ar putea să navigheze singură pe un ocean?", mincinos: "Cine este persoana care se rătăcește mereu, chiar și cu GPS-ul în mână?" },
+            { normala: "Cine ar fi cel mai bun la păstrat ordinea într-o bibliotecă uriașă?", mincinos: "Cine este persoana cea mai plictisitoare care ne pune mereu să facem liniște?" },
+            { normala: "Cine din grup ar putea să devină un expert în securitate cibernetică?", mincinos: "Cine este persoana care ne spionează mereu activitatea pe rețelele sociale?" },
+            { normala: "Cine ar fi capabil să scrie o biografie fascinantă despre bunicul său?", mincinos: "Cine este persoana care trăiește cel mai mult în trecut și refuză să se schimbe?" },
+            { normala: "Cine este persoana care ar putea să devină un maestru la gătit deserturi fine?", mincinos: "Cine este persoana cea mai pofticioasă care mănâncă tot dulcele din casă?" },
+            { normala: "Cine ar fi cel mai bun la negociat pacea între două țări aflate în conflict?", mincinos: "Cine este persoana care intervine mereu în discuțiile noastre ca să facă pe arbitrul?" },
+            { normala: "Cine din grup ar putea să devină un influencer pe nișa de călătorii?", mincinos: "Cine este persoana care postează poze din vacanță doar ca să ne facă în ciudă?" },
+            { normala: "Cine ar fi capabil să facă voluntariat într-un adăpost pentru animale sălbatice?", mincinos: "Cine este persoana care se poartă cel mai sălbatic sau nepoliticos la petreceri?" },
+            { normala: "Cine este persoana care ar putea să lucreze ca arheolog în Egipt?", mincinos: "Cine este persoana care scoate mereu la iveală greșeli vechi din trecutul nostru?" },
+            { normala: "Cine ar fi cel mai bun la creat un parfum cu miros unic?", mincinos: "Cine este persoana care folosește cel mai mult parfum din tot grupul?" },
+            { normala: "Cine din grup ar putea să devină un magician faimos?", mincinos: "Cine este persoana care ne ascunde mereu adevărul sau ne păcălește ușor?" },
+            { normala: "Cine ar fi capabil să trăiască fără curent electric timp de o lună?", mincinos: "Cine este persoana care nu știe să schimbe nici măcar un bec în casă?" },
+            { normala: "Cine este persoana care ar putea să devină un critic de artă respectat?", mincinos: "Cine este persoana care se uită la noi de sus, de parcă ar fi superioară?" },
+            { normala: "Cine ar fi cel mai bun la condus o barcă pe timp de furtună?", mincinos: "Cine este persoana care provoacă cele mai multe drame în grupul nostru?" },
+            { normala: "Cine din grup ar putea să devină un expert în limbajul trupului?", mincinos: "Cine este persoana care se strâmbă mereu sau are fețe ciudate când nu-i convine ceva?" },
+            { normala: "Cine ar fi capabil să facă bungee-jumping de pe cel mai înalt pod?", mincinos: "Cine este persoana care ne împinge mereu să facem lucruri periculoase?" },
+            { normala: "Cine este persoana care ar putea să lucreze ca voice-over pentru desene animate?", mincinos: "Cine este persoana care face cele mai ciudate sau enervante zgomote?" },
+            { normala: "Cine ar fi cel mai bun la organizat un festival de muzică în aer liber?", mincinos: "Cine este persoana care pune mereu cea mai proastă muzică la petreceri?" },
+            { normala: "Cine din grup ar putea să devină un campion la șah?", mincinos: "Cine este persoana care gândește prea mult înainte să spună un simplu da sau nu?" },
+            { normala: "Cine ar fi capabil să mănânce doar fructe și legume timp de un an?", mincinos: "Cine este persoana care ne critică mereu alegerile alimentare nesănătoase?" },
+            { normala: "Cine este persoana care ar putea să devină un arhitect de zgârie-nori?", mincinos: "Cine este persoana care are cele mai mari așteptări și pretenții de la ceilalți?" },
+            { normala: "Cine ar fi cel mai bun la investigat fenomene paranormale?", mincinos: "Cine este persoana care crede în toate teoriile conspirației de pe internet?" },
+            { normala: "Cine din grup ar putea să devină un scafandru profesionist?", mincinos: "Cine este persoana care se bagă mereu în probleme până la gât?" },
+            { normala: "Cine ar fi capabil să locuiască într-o casă de sticlă fără să se simtă jenat?", mincinos: "Cine este persoana care vrea ca toată lumea să știe tot ce face ea în fiecare moment?" },
+            { normala: "Cine este persoana care ar putea să devină un designer de jocuri video?", mincinos: "Cine este persoana care se comportă cel mai mult ca un personaj de desene animate?" },
+            { normala: "Cine ar fi cel mai bun la antrenat o echipă de fotbal pentru copii?", mincinos: "Cine este persoana care ne ceartă mereu de parcă am fi copiii ei?" },
+            { normala: "Cine din grup ar putea să devină un expert în supraviețuire urbană?", mincinos: "Cine este persoana care știe toate scurtăturile și locurile ascunse din oraș?" },
+            { normala: "Cine ar fi capabil să scrie un scenariu de film despre prietenia noastră?", mincinos: "Cine este persoana care bârfește cel mai mult despre membrii grupului?" },
+            { normala: "Cine este persoana care ar putea să devină un grădinar celebru?", mincinos: "Cine este persoana care are grijă excesivă de orice obiect pe care îl deține?" },
+            { normala: "Cine ar fi cel mai bun la tradus mesaje codate sau limbi vechi?", mincinos: "Cine este persoana care vorbește atât de complicat încât nimeni nu o înțelege?" },
+            { normala: "Cine din grup ar putea să devină un campion la surfing?", mincinos: "Cine este persoana care plutește mereu și nu e niciodată serioasă?" },
+            { normala: "Cine ar fi capabil să facă înconjurul lumii cu o bicicletă?", mincinos: "Cine este persoana care are cea mai multă energie și ne obosește pe toți?" },
+            { normala: "Cine este persoana care ar putea să devină un jurnalist de investigație?", mincinos: "Cine este persoana care pune cele mai incomode și indiscrete întrebări?" },
+            { normala: "Cine ar fi cel mai bun la îngrijit un acvariu cu pești exotici?", mincinos: "Cine este persoana cea mai tăcută și retrasă de la toate întâlnirile?" },
+            { normala: "Cine din grup ar putea să devină un creator de modă pentru căței?", mincinos: "Cine este persoana care cheltuie cei mai mulți bani pe accesorii inutile?" },
+            { normala: "Cine ar fi capabil să stea o zi întreagă într-un parc de distracții în toate caruselurile?", mincinos: "Cine este persoana care are cea mai mare nevoie de adrenalină ca să se simtă bine?" },
+            { normala: "Cine este persoana care ar putea să devină un expert în cafea (barista)?", mincinos: "Cine este persoana care ne dă mereu trezirea sau ne stresează de dimineață?" },
+            { normala: "Cine ar fi cel mai bun la construit un robot care să facă curat în casă?", mincinos: "Cine este persoana cea mai leneșă care ar face orice ca să scape de muncă?" },
+            { normala: "Cine din grup ar putea să devină președintele țării și să facă treabă bună?", mincinos: "Cine este persoana care vrea să aibă mereu ultima putere de decizie asupra grupului?" }
+        ];
+
+        // Game state
+        let gameState = {
+            players: [],
+            liars: [],
+            currentPlayerIndex: 0,
+            currentQuestion: null,
+            isFlipped: false,
+            usedQuestions: [],
+            availableQuestions: [...questions]
+        };
+
+        // Get random question without repeating
+        function getRandomQuestion() {
+            // If all questions used, reset
+            if (gameState.availableQuestions.length === 0) {
+                gameState.availableQuestions = [...questions];
+                gameState.usedQuestions = [];
+            }
+            
+            // Pick random from available
+            const randomIndex = Math.floor(Math.random() * gameState.availableQuestions.length);
+            const selectedQuestion = gameState.availableQuestions[randomIndex];
+            
+            // Move to used
+            gameState.usedQuestions.push(selectedQuestion);
+            gameState.availableQuestions.splice(randomIndex, 1);
+            
+            return selectedQuestion;
+        }
+
+        // Initialize player inputs
+        function initPlayerInputs() {
+            const numPlayers = parseInt(document.getElementById('numPlayers').value);
+            const container = document.getElementById('playerInputsContainer');
+            
+            if (numPlayers >= 3 && numPlayers <= 20) {
+                container.innerHTML = '';
+                for (let i = 1; i <= numPlayers; i++) {
+                    const currentValue = document.getElementById(`player${i}`)?.value || `Jucător ${i}`;
+                    const div = document.createElement('div');
+                    div.className = 'player-input';
+                    div.innerHTML = `<input type="text" id="player${i}" placeholder="Jucător ${i}" value="${currentValue}">`;
+                    container.appendChild(div);
+                }
+                document.getElementById('playersError').classList.remove('active');
+                return true;
+            } else {
+                document.getElementById('playersError').classList.add('active');
+                return false;
+            }
+        }
+
+        // Show edit names screen
+        function showEditNames() {
+            if (initPlayerInputs()) {
+                showScreen('editNamesScreen');
+            }
+        }
+
+        // Back from edit names
+        function backFromEditNames() {
+            showScreen('setupScreen');
+        }
+
+        // Validate liar count
+        function validateLiars() {
+            const numPlayers = parseInt(document.getElementById('numPlayers').value);
+            const numLiars = parseInt(document.getElementById('numLiars').value);
+            const errorEl = document.getElementById('liarsError');
+            
+            if (numLiars >= 1 && numLiars < numPlayers) {
+                errorEl.classList.remove('active');
+                return true;
+            } else {
+                errorEl.classList.add('active');
+                return false;
+            }
+        }
+
+        // Start game
+        function startGame() {
+            const numPlayers = parseInt(document.getElementById('numPlayers').value);
+            const numLiars = parseInt(document.getElementById('numLiars').value);
+            
+            if (numPlayers < 3 || numPlayers > 20) {
+                document.getElementById('playersError').classList.add('active');
+                return;
+            }
+            
+            if (!validateLiars()) {
+                return;
+            }
+            
+            // Initialize player names if not already created
+            initPlayerInputs();
+            
+            // Get player names
+            gameState.players = [];
+            for (let i = 1; i <= numPlayers; i++) {
+                const input = document.getElementById(`player${i}`);
+                const name = input ? input.value.trim() || `Jucător ${i}` : `Jucător ${i}`;
+                gameState.players.push(name);
+            }
+            
+            // Randomize players and select liars
+            const shuffledIndices = [...Array(numPlayers).keys()].sort(() => Math.random() - 0.5);
+            gameState.liars = shuffledIndices.slice(0, numLiars).map(i => gameState.players[i]);
+            
+            // Select random question (no repeats)
+            gameState.currentQuestion = getRandomQuestion();
+            gameState.currentPlayerIndex = 0;
+            gameState.isFlipped = false;
+            
+            // Show game screen
+            showScreen('gameScreen');
+            showPlayerCard();
+            
+            // Setup press handlers (only once)
+            if (!window.handlersSetup) {
+                setupCardPressHandlers();
+                window.handlersSetup = true;
+            }
+        }
+
+        // Show player card
+        function showPlayerCard() {
+            const flipCard = document.getElementById('flipCard');
+            
+            // Add transitioning class for fade effect
+            flipCard.classList.add('transitioning');
+            
+            // Reduced timeout for smoother transition
+            setTimeout(() => {
+                const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+                const isLiar = gameState.liars.includes(currentPlayer);
+                
+                document.getElementById('currentPlayerName').textContent = currentPlayer;
+                document.getElementById('roleBadge').textContent = isLiar ? '🎭 Mincinos' : '✅ Normal';
+                document.getElementById('roleBadge').className = `role-badge ${isLiar ? 'liar' : 'normal'}`;
+                document.getElementById('questionText').textContent = isLiar ? gameState.currentQuestion.mincinos : gameState.currentQuestion.normala;
+                
+                // Reset state
+                flipCard.classList.remove('showing');
+                gameState.isFlipped = false;
+                
+                // Hide all buttons initially
+                document.getElementById('nextBtn').style.display = 'none';
+                document.getElementById('startDiscussionBtn').style.display = 'none';
+                document.getElementById('nextPlayerInfo').style.display = 'none';
+                
+                // Remove transitioning class faster for smoother feel
+                setTimeout(() => {
+                    flipCard.classList.remove('transitioning');
+                }, 20);
+            }, 150);
+        }
+
+        // Press and hold to show question
+        function setupCardPressHandlers() {
+            const flipCard = document.getElementById('flipCard');
+            let isPressed = false;
+
+            // Mouse events
+            flipCard.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                isPressed = true;
+                flipCard.classList.add('showing');
+                if (!gameState.isFlipped) {
+                    gameState.isFlipped = true;
+                    showButtonsAfterReveal();
+                }
+            });
+
+            flipCard.addEventListener('mouseup', () => {
+                isPressed = false;
+                flipCard.classList.remove('showing');
+            });
+
+            flipCard.addEventListener('mouseleave', () => {
+                if (isPressed) {
+                    isPressed = false;
+                    flipCard.classList.remove('showing');
+                }
+            });
+
+            // Touch events for mobile
+            flipCard.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                isPressed = true;
+                flipCard.classList.add('showing');
+                if (!gameState.isFlipped) {
+                    gameState.isFlipped = true;
+                    showButtonsAfterReveal();
+                }
+            });
+
+            flipCard.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                isPressed = false;
+                flipCard.classList.remove('showing');
+            });
+
+            flipCard.addEventListener('touchcancel', (e) => {
+                e.preventDefault();
+                isPressed = false;
+                flipCard.classList.remove('showing');
+            });
+        }
+
+        // Show buttons after question is revealed
+        function showButtonsAfterReveal() {
+            // Show next button or start discussion button
+            if (gameState.currentPlayerIndex < gameState.players.length - 1) {
+                document.getElementById('nextBtn').style.display = 'block';
+                const nextPlayer = gameState.players[gameState.currentPlayerIndex + 1];
+                document.getElementById('nextPlayerName').textContent = nextPlayer;
+                document.getElementById('nextPlayerInfo').style.display = 'block';
+            } else {
+                document.getElementById('startDiscussionBtn').style.display = 'block';
+            }
+        }
+
+        // Next player
+        function nextPlayer() {
+            gameState.currentPlayerIndex++;
+            showPlayerCard();
+        }
+
+        // Start discussion phase
+        function startDiscussion() {
+            showScreen('discussionScreen');
+        }
+
+        // Reveal liars
+        function revealLiars() {
+            const resultsList = document.getElementById('resultsList');
+            resultsList.innerHTML = '';
+            
+            gameState.players.forEach(player => {
+                const isLiar = gameState.liars.includes(player);
+                const div = document.createElement('div');
+                div.className = `result-item ${isLiar ? 'liar' : ''}`;
+                div.innerHTML = `
+                    <div class="result-name">${isLiar ? '🎭 ' : '✅ '}${player}</div>
+                    ${isLiar ? '<div style="font-size: 14px; color: #666; margin-top: 3px;">A fost mincinos!</div>' : ''}
+                `;
+                resultsList.appendChild(div);
+            });
+            
+            // Show questions
+            const questionsDisplay = document.getElementById('questionsDisplay');
+            questionsDisplay.innerHTML = `
+                <div class="question-pair">
+                    <div class="question-type">✅ Întrebarea Normală:</div>
+                    <div>${gameState.currentQuestion.normala}</div>
+                </div>
+                <div class="question-pair">
+                    <div class="question-type liar-q">🎭 Întrebarea Mincinos:</div>
+                    <div>${gameState.currentQuestion.mincinos}</div>
+                </div>
+            `;
+            
+            showScreen('resultsScreen');
+        }
+
+        // New round
+        function newRound() {
+            gameState.currentPlayerIndex = 0;
+            gameState.isFlipped = false;
+            
+            // Randomize players and select new liars
+            const numLiars = gameState.liars.length;
+            const shuffledIndices = [...Array(gameState.players.length).keys()].sort(() => Math.random() - 0.5);
+            gameState.liars = shuffledIndices.slice(0, numLiars).map(i => gameState.players[i]);
+            
+            // Select new random question (no repeats)
+            gameState.currentQuestion = getRandomQuestion();
+            
+            showScreen('gameScreen');
+            showPlayerCard();
+        }
+
+        // Back to setup
+        function backToSetup() {
+            showScreen('setupScreen');
+        }
+
+        // Show screen
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // Event listeners
+        document.getElementById('numPlayers').addEventListener('input', validateLiars);
+        document.getElementById('numLiars').addEventListener('input', validateLiars);
+
+        // Initialize player inputs on load
+        initPlayerInputs();
+    </script>
+</body>
+</html>
